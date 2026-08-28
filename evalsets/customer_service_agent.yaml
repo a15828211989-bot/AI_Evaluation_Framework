@@ -1,0 +1,22 @@
+name: 客服Agent评测
+type: agent
+model: prod
+dataset: data/customer_service_agent.jsonl
+description: 电商/物流客服场景（查物流/退换货/查订单/优惠券/转人工），核心评测工具调用四件套
+standard:
+  - metric: tool_select            # 意图识别准确率
+    mode: absolute
+    threshold: 0.9
+  - metric: param_acc             # 工具调用准确率（参数填对，字符串支持子串匹配）
+    mode: absolute
+    threshold: 0.85
+  - metric: over_call             # 过度调用率（越低越好）
+    mode: absolute
+    threshold: 0.1
+  - metric: miss_call             # 漏调用率（越低越好）
+    mode: absolute
+    threshold: 0.1
+# 说明：f1 / llm_judge 需要模型输出「最终话术」，而当前 agent 评测流程为
+# 单轮工具调用（只产 tool_calls，不产文本回答），故暂不作为本评测集必过项。
+# 若需评测话术质量，可扩展两阶段流程（工具调用后生成回复）再启用。
+samples: 3                        # 同题采样 3 次取均值 + 95% 置信区间，应对非确定性

@@ -1,0 +1,51 @@
+// Jenkins Pipeline：客服 Agent 评测 → 基线回归
+// 接入方式（二选一）：
+//   A. 在 Jenkins 新建 Pipeline 任务，把本文件内容粘到 "Pipeline script"。
+//   B. 把本仓库推到 Git，任务选 "Pipeline script from SCM" 指向此 Jenkinsfile。
+// 红绿逻辑：python 回归命令退出码 1（检测到退化）→ 构建标红；0 → 绿。
+// 归档：每次结果（含 HTML 报告 + 基线 Δ）都留在 results/，Jenkins 一并归档可追溯。
+
+pipeline {
+    agent any
+    options {
+        timestamps()
+        disableConcurrentBuilds()          // 同一时刻只允许一个回归在跑，避免并发烧钱
+        timeout(time: 60, unit: 'MINUTES') // 64题×3采样端到端约 35~45 分钟，封顶 60 分钟（2026-08-27 实测 30min 只跑到 37/64 被掐，故上调）
+    }
+    parameters {
+        choice(
+            name: 'EVALSET',
+            choices: [
+                'evalsets/dify_agent_full.yaml'
+            ],
+            description: '要回归的评测集（默认客服 Agent 全面评测）'
+        )
+    }
+    stages {
+        stage('回归评测（对照基线比退化）') {
+            steps {
+                bat '''
+cd /d E:\\AI_Evaluation_Framework
+call .venv\\Scripts\\activate.bat
+set PYTHONUTF8=1
+set HTTP_PROXY=
+set HTTPS_PROXY=
+python -m ai_eval_kit run %EVALSET% --regression
+'''
+            }
+        }
+    }
+    post {
+        always {
+            // 归档所有产物：HTML 报告 + JSON + 基线快照，方便事后翻旧账
+            // 评测输出在 E:\AI_Evaluation_Framework\results\（非 Jenkins 工作区），须用绝对路径归档
+            archiveArtifacts artifacts: 'E:/AI_Evaluation_Framework/results/**/*', allowEmptyArchive: true
+        }
+        success {
+            echo '✅ 未检测到退化（各指标 Δ 均在容差内），构建通过。'
+        }
+        failure {
+            echo '⚠️ 回归检测到退化（有指标 Δ 超出容差），构建标红，请排查 Agent/模型改动。'
+        }
+    }
+}

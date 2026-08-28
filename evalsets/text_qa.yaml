@@ -1,0 +1,20 @@
+name: 文本问答评测
+type: text
+model: gpt-5.4-aisz
+dataset: data/text_qa.jsonl
+description: 基础文本生成正确性（精确匹配 + F1 重叠）
+standard:
+  - metric: exact_match
+    mode: absolute
+    threshold: 0.6
+  - metric: f1
+    mode: absolute
+    threshold: 0.6
+# 长文本/摘要场景可再加入 rouge_l / bleu（threshold 建议 0.3~0.5）；
+# 短答案场景下生成式指标天然偏低，优先用 exact_match + f1。
+# perf 随效果评测附带压测（架构图：perf 非独立 type）
+perf:
+  enabled: true
+  users: 5
+  duration: 30
+samples: 1

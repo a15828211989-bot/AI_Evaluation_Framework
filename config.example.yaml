@@ -1,0 +1,47 @@
+# ============================================================
+# ai-eval-kit 配置模板（提交到仓库，用户复制为 config.yaml 后填 key）
+# 或直接用环境变量：export RAG_API_KEY=sk-xxx 后把 api_key 写为 ${RAG_API_KEY}
+# ============================================================
+
+models:
+  prod:
+    adapter: openai
+    base_url: https://testvideo.site/v1
+    model: gpt-5.5
+    api_key: ${RAG_API_KEY}              # 推荐环境变量，避免落盘
+    streaming: true
+    temperature: 0.0
+    timeout: 180
+    max_retries: 6                       # 缺口①：瞬时错误最大重试次数（指数退避）
+    retry_base_delay: 2.0                # 退避基数（秒），第 n 次等待 retry_base_delay * 2^n
+
+  # 示例：公司 OneAPI 网关（如可用，稳定性更好）
+  # oneapi:
+  #   adapter: openai
+  #   base_url: https://fcbox.com/v1
+  #   model: gpt-5.6
+  #   api_key: ${ONEAPI_KEY}
+  #   streaming: true
+
+run:
+  concurrency: 4
+
+perf:
+  enabled: false
+  users: 10
+  spawn_rate: 2
+  duration: 60
+  timeout: 180
+
+budget:
+  max_cost: 1.0
+  warn_cost: 0.8
+
+judge:
+  model: null                            # 建议填一个独立的裁判模型 key，避免 self-bias
+  base_url: null
+  api_key: null
+
+evalsets_dir: evalsets
+data_dir: data
+results_dir: results

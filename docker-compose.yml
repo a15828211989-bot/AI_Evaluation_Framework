@@ -1,0 +1,65 @@
+# ai-eval-kit 一键启动：Mock 客服工具服务 + Ollama
+#
+# 用法（三选一）：
+#   1) 双击本目录的 start-all.bat（推荐，已自带停原生 Ollama）
+#   2) 命令行：docker compose up -d
+#   3) 想连 Dify 一起拉起：双击 start-everything.bat
+#
+# 停止：docker compose down
+#
+# 说明：
+#   - mock-tools 仅用 Python 标准库，直接挂 python:3.12-slim 跑脚本，无需构建
+#   - ollama 复用你 Windows 上的模型目录 D:\ollama_models（结构与 /root/.ollama/models 一致）
+#   - 你机器是纯 CPU（GT 730 无可用显存），ollama 跑在 CPU 上，速度和原生一样慢；
+#     这不是 docker 的锅，要快只能上 GPU 机器
+#   - 两个服务都发布到宿主机端口，Dify（独立 compose）可通过
+#     host.docker.internal:5001 / host.docker.internal:11434 访问
+
+services:
+  mock-tools:
+    image: python:3.12-slim
+    container_name: ai-eval-mock-tools
+    working_dir: /app
+    volumes:
+      - ./scripts/mock:/app:ro          # 只读挂载，改了脚本重启容器即生效
+    command: ["python", "mock_tools_server.py", "--host", "0.0.0.0", "--port", "5001"]
+    ports:
+      - "5001:5001"
+    restart: unless-stopped
+    networks:
+      - ai-eval-net
+    healthcheck:
+      # 容器内置 python 即可访问 /healthz，无需额外依赖
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5001/healthz').status==200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai-eval-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      # 复用已有模型，避免重新下载 qwen2.5:7b / bge-m3
+      - D:/ollama_models:/root/.ollama/models
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434       # 绑定 0.0.0.0，docker 内其他容器可经 host.docker.internal 访问
+      - OLLAMA_NUM_PARALLEL=1
+      - OLLAMA_MAX_LOADED_MODELS=1
+    restart: unless-stopped
+    networks:
+      - ai-eval-net
+    # 如需 GPU（你有可用显卡时）取消下面注释并 docker compose up -d
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+networks:
+  ai-eval-net:
+    driver: bridge

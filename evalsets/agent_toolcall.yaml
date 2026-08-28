@@ -1,0 +1,19 @@
+name: Agent工具调用评测
+type: agent
+model: prod
+dataset: data/agent_toolcall.jsonl
+description: 复用 toolcall_eval 逻辑（工具选择/参数准确/过度调用/漏调用）
+standard:
+  - metric: tool_select
+    mode: absolute
+    threshold: 0.8
+  - metric: param_acc
+    mode: absolute
+    threshold: 0.7
+  - metric: over_call
+    mode: absolute
+    threshold: 0.1
+  - metric: miss_call
+    mode: absolute
+    threshold: 0.1
+samples: 1

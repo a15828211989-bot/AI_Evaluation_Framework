@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能探针报告</title><style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#1f2933;--sub:#6b7280;--line:#e5e7eb;--accent:#2563eb;--green:#2e7d32;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding:32px 16px;}
+.wrap{max-width:920px;margin:0 auto;}
+header{border-bottom:3px solid var(--accent);padding-bottom:14px;margin-bottom:22px;}
+header h1{font-size:24px;font-weight:700;}
+header .meta{color:var(--sub);font-size:13px;margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 18px;}
+header .meta b{color:var(--ink);font-weight:600;}
+.banner{background:#eef2ff;border:1px solid #c7d2fe;border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;margin-bottom:22px;font-size:13.5px;}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:26px;}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 12px;text-align:center;}
+.kpi .v{font-size:21px;font-weight:700;color:var(--accent);}
+.kpi .l{font-size:12px;color:var(--sub);margin-top:4px;}
+.section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:22px;}
+.section h2{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.section h2::before{content:"";width:4px;height:16px;background:var(--accent);border-radius:2px;display:inline-block;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;}
+th{background:#f0f4f8;color:var(--sub);font-weight:600;}
+td.num{text-align:right;font-variant-numeric:tabular-nums;}
+.fail{color:#c62828;font-weight:600;}
+.foot{color:var(--sub);font-size:12px;text-align:center;margin-top:10px;}
+ul{margin:8px 0 0 18px;font-size:13px;} li{margin:4px 0;}
+</style></head>
+<body><div class="wrap">
+<header><h1>模型性能探针报告（LLM 层隔离）</h1>
+<div class="meta"><span>端点：<b>https://api1.aisz.mom/v1</b></span><span>模型：<b>gpt-5.5</b></span><span>并发：<b>1（顺序）</b></span><span>轮数：<b>5</b>（成功 5 / 失败 0）</span><span>生成时间：<b>2026-08-27 14:15:13</b></span></div></header>
+
+<div class="banner">
+<b>说明：</b>本报告直连 LLM 端点测「模型性能」层，<b>不含</b> RAG 检索 / Dify 编排开销。
+与之前 Locust 的「Agent 端到端」报告互补：那张是链路总时延，这张是模型本身快慢。
+指标取 5 次成功请求的平均；若失败多，先看失败行（多为 key / 端点 / 代理问题）。
+</div>
+
+
+    <div class="grid">
+      <div class="kpi"><div class="v">4288.3</div><div class="l">TTFT 首token延迟 (ms)</div></div>
+      <div class="kpi"><div class="v">16.2</div><div class="l">TPOT 每token延迟 (ms)</div></div>
+      <div class="kpi"><div class="v">61.96</div><div class="l">Token 吞吐 (tokens/s)</div></div>
+      <div class="kpi"><div class="v">10463.2</div><div class="l">端到端时延 (ms)</div></div>
+    </div>
+
+<div class="section"><h2>逐轮明细</h2>
+<table>
+<tr><th>#</th><th>TTFT(ms)</th><th>TPOT(ms)</th><th>Tokens</th><th>吞吐(t/s)</th><th>端到端(ms)</th><th>状态</th></tr>
+<tr><td>1</td><td class='num'>3717.8</td><td class='num'>16.8</td><td class='num'>385</td><td class='num'>59.72</td><td class='num'>10164.6</td><td>成功</td></tr><tr><td>2</td><td class='num'>3393.9</td><td class='num'>16.0</td><td class='num'>375</td><td class='num'>62.47</td><td class='num'>9396.6</td><td>成功</td></tr><tr><td>3</td><td class='num'>6926.5</td><td class='num'>15.8</td><td class='num'>386</td><td class='num'>63.29</td><td class='num'>13025.6</td><td>成功</td></tr><tr><td>4</td><td class='num'>3311.6</td><td class='num'>16.0</td><td class='num'>379</td><td class='num'>62.65</td><td class='num'>9360.8</td><td>成功</td></tr><tr><td>5</td><td class='num'>4091.7</td><td class='num'>16.3</td><td class='num'>387</td><td class='num'>61.66</td><td class='num'>10368.6</td><td>成功</td></tr>
+</table></div>
+
+<div class="section"><h2>指标含义（速记）</h2>
+<ul>
+<li><b>TTFT</b>：发完问题到吐第一个字等多久 —— 用户最直观的「卡没卡」体感。</li>
+<li><b>TPOT</b>：相邻两个字平均隔多久 —— 决定「吐字流不流畅」，越低越顺。</li>
+<li><b>Token 吞吐</b>：每秒生成多少字 —— 决定并发能力与推理成本。</li>
+<li><b>端到端时延</b>：发请求到完整回答的总耗时（≈ TTFT + TPOT×字数）。</li>
+</ul></div>
+
+<p class="foot">由 model_perf_probe.py 生成 · 仅标准库依赖 · 强制直连（忽略系统代理）· 仅供学习参考</p>
+</div></body></html>

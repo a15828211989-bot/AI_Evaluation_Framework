@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dify Agent 端到端性能压测报告</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2933; --sub:#6b7280;
+    --line:#e5e7eb; --accent:#2563eb;
+    --green:#2e7d32; --amber:#f9a825; --orange:#ef6c00; --red:#c62828;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6;padding:32px 16px;}
+  .wrap{max-width:920px;margin:0 auto;}
+  header{border-bottom:3px solid var(--accent);padding-bottom:14px;margin-bottom:22px;}
+  header h1{font-size:24px;font-weight:700;}
+  header .meta{color:var(--sub);font-size:13px;margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 18px;}
+  header .meta b{color:var(--ink);font-weight:600;}
+  .banner{background:#ecfdf5;border:1px solid #a7f3d0;border-left:4px solid var(--green);
+    border-radius:8px;padding:14px 16px;margin-bottom:22px;font-size:14px;}
+  .banner b{color:var(--green);}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:26px;}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 12px;text-align:center;}
+  .kpi .v{font-size:22px;font-weight:700;color:var(--accent);}
+  .kpi .l{font-size:12px;color:var(--sub);margin-top:4px;}
+  .kpi.ok .v{color:var(--green);}
+  .kpi.warn .v{color:var(--orange);}
+  .section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:22px;}
+  .section h2{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .section h2::before{content:"";width:4px;height:16px;background:var(--accent);border-radius:2px;display:inline-block;}
+  svg{width:100%;height:auto;display:block;}
+  .axis{font-size:11px;fill:var(--sub);}
+  .barval{font-size:11px;fill:var(--ink);font-weight:600;}
+  .barlab{font-size:11px;fill:var(--sub);}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;}
+  th{background:#f0f4f8;color:var(--sub);font-weight:600;}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--sub);margin-top:10px;flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .dot{width:10px;height:10px;border-radius:2px;display:inline-block;}
+  ul{margin:8px 0 0 18px;font-size:13.5px;}
+  ul li{margin:5px 0;}
+  .tag{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:4px;padding:1px 7px;font-size:11px;margin-right:4px;}
+  .foot{color:var(--sub);font-size:12px;text-align:center;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Dify Agent 端到端性能压测报告</h1>
+    <div class="meta">
+      <span>被测对象：<b>Dify 客服 Agent</b>（/v1/chat-messages，streaming）</span>
+      <span>压测工具：<b>Locust 2.x</b>（headless）</span>
+      <span>并发 <b>5</b> · 爬坡 <b>2/s</b> · 时长 <b>60s</b></span>
+      <span>数据来源：<b>agent_perf_stats.csv</b></span>
+    </div>
+  </header>
+
+  <div class="banner">
+    <b>结论：稳定性通过（0% 失败）。</b> 本次为 <b>轻负载稳定性验证</b>——5 并发下服务不崩、不报错；但样本量小（26 请求）、未加压至拐点，<b>不能据此判定容量上限</b>。端到端时延 8.6s 均值 / 12s P95 对客服场景偏慢，瓶颈在 LLM 生成 + RAG 检索，不在并发。
+  </div>
+
+  <div class="grid">
+    <div class="kpi warn"><div class="v">8.65s</div><div class="l">平均时延</div></div>
+    <div class="kpi warn"><div class="v">12.0s</div><div class="l">P95 时延</div></div>
+    <div class="kpi warn"><div class="v">16.2s</div><div class="l">最大时延</div></div>
+    <div class="kpi"><div class="v">0.45</div><div class="l">吞吐 req/s</div></div>
+    <div class="kpi ok"><div class="v">0.0%</div><div class="l">失败率</div></div>
+  </div>
+
+  <div class="section">
+    <h2>响应时延百分位分布</h2>
+    <svg viewBox="0 0 760 360" role="img" aria-label="percentile chart">
+      <!-- gridlines -->
+      <line x1="40" y1="320" x2="740" y2="320" stroke="#e5e7eb" stroke-width="1"/>
+      <line x1="40" y1="240" x2="740" y2="240" stroke="#eef2f6" stroke-width="1"/>
+      <line x1="40" y1="160" x2="740" y2="160" stroke="#eef2f6" stroke-width="1"/>
+      <line x1="40" y1="80"  x2="740" y2="80"  stroke="#eef2f6" stroke-width="1"/>
+      <text x="36" y="324" text-anchor="end" class="axis">0s</text>
+      <text x="36" y="244" text-anchor="end" class="axis">4s</text>
+      <text x="36" y="164" text-anchor="end" class="axis">8s</text>
+      <text x="36" y="84"  text-anchor="end" class="axis">12s</text>
+
+      <!-- bars: value(ms) -> height = value/17000*280 -->
+      <!-- 50% 8400 -> h138 -->
+      <rect x="56"  y="182" width="44" height="138" rx="3" fill="#f9a825"/>
+      <text x="78"  y="174" text-anchor="middle" class="barval">8.4s</text>
+      <text x="78"  y="338" text-anchor="middle" class="barlab">50%</text>
+      <!-- 66% 9900 -> h163 -->
+      <rect x="134" y="157" width="44" height="163" rx="3" fill="#f9a825"/>
+      <text x="156" y="149" text-anchor="middle" class="barval">9.9s</text>
+      <text x="156" y="338" text-anchor="middle" class="barlab">66%</text>
+      <!-- 75% 11000 -> h181 -->
+      <rect x="212" y="139" width="44" height="181" rx="3" fill="#ef6c00"/>
+      <text x="234" y="131" text-anchor="middle" class="barval">11s</text>
+      <text x="234" y="338" text-anchor="middle" class="barlab">75%</text>
+      <!-- 80% 11000 -->
+      <rect x="290" y="139" width="44" height="181" rx="3" fill="#ef6c00"/>
+      <text x="312" y="131" text-anchor="middle" class="barval">11s</text>
+      <text x="312" y="338" text-anchor="middle" class="barlab">80%</text>
+      <!-- 90% 12000 -> h197 -->
+      <rect x="368" y="123" width="44" height="197" rx="3" fill="#ef6c00"/>
+      <text x="390" y="115" text-anchor="middle" class="barval">12s</text>
+      <text x="390" y="338" text-anchor="middle" class="barlab">90%</text>
+      <!-- 95% 12000 -->
+      <rect x="446" y="123" width="44" height="197" rx="3" fill="#ef6c00"/>
+      <text x="468" y="115" text-anchor="middle" class="barval">12s</text>
+      <text x="468" y="338" text-anchor="middle" class="barlab">95%</text>
+      <!-- 98% 16000 -> h263 -->
+      <rect x="524" y="57" width="44" height="263" rx="3" fill="#c62828"/>
+      <text x="546" y="49" text-anchor="middle" class="barval">16s</text>
+      <text x="546" y="338" text-anchor="middle" class="barlab">98%</text>
+      <!-- 99% 16000 -->
+      <rect x="602" y="57" width="44" height="263" rx="3" fill="#c62828"/>
+      <text x="624" y="49" text-anchor="middle" class="barval">16s</text>
+      <text x="624" y="338" text-anchor="middle" class="barlab">99%</text>
+      <!-- 100% 16000 -->
+      <rect x="680" y="57" width="44" height="263" rx="3" fill="#c62828"/>
+      <text x="702" y="49" text-anchor="middle" class="barval">16s</text>
+      <text x="702" y="338" text-anchor="middle" class="barlab">100%</text>
+    </svg>
+    <div class="legend">
+      <span><i class="dot" style="background:#f9a825"></i>4–8s 偏高</span>
+      <span><i class="dot" style="background:#ef6c00"></i>8–12s 偏慢</span>
+      <span><i class="dot" style="background:#c62828"></i>&gt;12s 长尾/风险</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>关键指标明细</h2>
+    <table>
+      <tr><th>指标</th><th>数值</th><th>解读</th></tr>
+      <tr><td>请求数 / 失败数</td><td class="num">26 / 0</td><td>5 并发下无报错、无超时</td></tr>
+      <tr><td>平均时延</td><td class="num">8651 ms</td><td>端到端真实耗时（已修正流式首字节口径）</td></tr>
+      <tr><td>中位数</td><td class="num">8300 ms</td><td>典型请求耗时</td></tr>
+      <tr><td>最小时延</td><td class="num">3994 ms</td><td>最快路径（短答案/规则命中）</td></tr>
+      <tr><td>P95</td><td class="num">12000 ms</td><td>95% 请求 ≤12s</td></tr>
+      <tr><td>最大时延</td><td class="num">16202 ms</td><td>长尾：RAG/多步复杂问法</td></tr>
+      <tr><td>吞吐</td><td class="num">0.45 req/s</td><td>≈ 5并发÷8.6s，已贴近理论上限，受单请求慢制约</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>瓶颈定位与下一步</h2>
+    <p style="font-size:13.5px;color:var(--sub);">按三层性能框架拆分：</p>
+    <ul>
+      <li><span class="tag">Agent/RAG 服务层</span>本测试覆盖，端到端 8.6s，稳定。</li>
+      <li><span class="tag">LLM 性能层</span>真正大头：Dify 自报 <code>metadata.latency</code> 3.8–21s，大模型生成占绝大部分。</li>
+      <li><span class="tag">网络层</span>本机/内网 Dify，无影响。</li>
+    </ul>
+    <p style="font-size:13.5px;margin-top:10px;"><b>结论：</b>瓶颈在 LLM 生成 + RAG 检索，不在并发或编排。需进一步：</p>
+    <ul>
+      <li><b>阶梯加压找拐点</b>：<code>-u 10→20→50</code>、每次 <code>-t 120s</code>，定位时延暴涨/失败率起跳的容量上限。</li>
+      <li><b>定 SLO</b>：如 P95 ≤ 8s、错误率 &lt; 1%；当前 12s P95 若不达标需优化后端。</li>
+      <li><b>拆层量化 8.6s 构成</b>：单独量 LLM 端点 TTFT/生成速度、RAG 检索耗时。</li>
+      <li><b>削 16s 长尾</b>：挑出慢问法，看能否语义缓存/预检索/简化 prompt。</li>
+    </ul>
+  </div>
+
+  <p class="foot">本报告由 agent_perf_stats.csv 自动生成 · Locust 流式时延口径已修正（覆盖首字节 TTFB 为真实端到端）· 仅供性能评估参考</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ai-eval-kit 框架大白话讲解（面试版）</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2937; --muted:#64748b;
+    --line:#e3e8ef; --blue:#2563eb; --blue2:#dbeafe; --green:#059669;
+    --green2:#d1fae5; --orange:#d97706; --orange2:#fef3c7; --red:#dc2626;
+    --red2:#fee2e2; --purple:#7c3aed; --purple2:#ede9fe;
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.7;margin:0;padding:0}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+  h1{color:#1e3a8a;font-size:30px;margin:0 0 6px}
+  h2{color:#1e3a8a;font-size:23px;margin:40px 0 12px;border-left:5px solid var(--blue);padding-left:12px}
+  h3{color:#0f172a;font-size:18px;margin:24px 0 8px}
+  p{margin:8px 0}
+  .sub{color:var(--muted);font-size:15px;margin-top:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:18px 22px;margin:14px 0;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+  .lead{background:linear-gradient(135deg,#eff6ff,#f0fdfa);border:1px solid #c7dbfb}
+  .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .p-blue{background:var(--blue2);color:var(--blue)}
+  .p-green{background:var(--green2);color:var(--green)}
+  .p-orange{background:var(--orange2);color:var(--orange)}
+  .p-purple{background:var(--purple2);color:var(--purple)}
+  .p-red{background:var(--red2);color:var(--red)}
+  .layer{margin:10px 0;padding:14px 16px;border-radius:10px;border:1px solid var(--line)}
+  .l-config{background:#f0f9ff}
+  .l-cli{background:#fefce8}
+  .l-adapter{background:#ecfdf5}
+  .l-metric{background:#faf5ff}
+  .l-run{background:#eff6ff}
+  .l-report{background:#fff7ed}
+  .file{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;background:#fff}
+  .file .name{font-family:"SFMono-Regular",Consolas,monospace;font-weight:700;color:#0f172a;font-size:14px}
+  .file .role{color:var(--muted);font-size:14px;margin:4px 0 0}
+  .file .tip{font-size:13.5px;margin:6px 0 0;padding:6px 10px;background:#f8fafc;border-radius:8px}
+  code{background:#f1f5f9;padding:1px 6px;border-radius:5px;font-size:13px;font-family:Consolas,monospace}
+  pre{background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:10px;overflow:auto;font-size:13px;line-height:1.55}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f8fafc}
+  .arch-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+  .warn{background:var(--red2);border:1px solid #fca5a5;color:#7f1d1d;border-radius:10px;padding:14px 16px;margin:14px 0}
+  .ok{background:var(--green2);border:1px solid #6ee7b7;color:#064e3b;border-radius:10px;padding:14px 16px;margin:14px 0}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;margin-top:10px;justify-content:center}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .toc{columns:2;font-size:14px}
+  .toc a{color:var(--blue);text-decoration:none}
+  .toc a:hover{text-decoration:underline}
+  .foot{color:var(--muted);font-size:12.5px;margin-top:30px;text-align:center}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:4px 0}
+  .big{font-size:16px}
+  .hl{background:#fef9c3;padding:0 3px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>ai-eval-kit 框架 · 大白话讲解（面试版）</h1>
+  <p class="sub">一份让你（和面试官）都能秒懂的图解：每个文件干嘛的、整体怎么串起来、面试怎么说。</p>
+
+  <div class="card lead">
+    <h3 style="margin-top:0">🎯 一句话先懂它</h3>
+    <p class="big">这个框架干的事就一句话：<b>把"评测 AI 模型"变成"跑软件测试"</b>。</p>
+    <p>你本来就会测试工程那套：测试用例、通过标准、断言、pytest、Locust 压测、Jenkins 回归。这个框架就是把你那套老本行，原样搬到了 AI 评测上——</p>
+    <ul>
+      <li>评测集（<code>evalsets/*.yaml</code> + <code>data/*.jsonl</code>）= 你的<b>测试用例</b></li>
+      <li>通过标准（<code>standard</code> 阈值）= 你的<b>测试通过线</b></li>
+      <li>指标（<code>metrics/*</code>）= 你的<b>断言</b></li>
+      <li><code>runner.py</code> = 你的<b>pytest</b></li>
+      <li>内置 <code>perf.py</code> = 你的<b>Locust</b></li>
+      <li>GitHub Actions = 你的<b>Jenkins</b></li>
+    </ul>
+    <p>所以面试时你可以自信说：<b>"我的思路是把传统测试工程方法论平移到 AI 评测，做成可配置、可自动化、能接 CI 的评测脚手架。"</b></p>
+  </div>
+
+  <h2>目录</h2>
+  <div class="card">
+    <div class="toc">
+      <a href="#arch">1. 整体架构图（一眼看懂）</a><br>
+      <a href="#flow">2. 一次评测是怎么跑起来的</a><br>
+      <a href="#config">3. 配置层：config.yaml / example / requirements</a><br>
+      <a href="#cli">4. 入口编排层：__main__ / cli / schemas / runner</a><br>
+      <a href="#adapter">5. 适配层：怎么接不同的被测对象</a><br>
+      <a href="#metric">6. 指标层：怎么给模型打分</a><br>
+      <a href="#support">7. 成本 / 性能 / 报告层</a><br>
+      <a href="#data">8. 数据 & CI & 工具脚本</a><br>
+      <a href="#interview">9. 面试怎么说（话术模板）</a><br>
+      <a href="#github">10. 放 GitHub 前的自检清单</a><br>
+      <a href="#honest">11. 诚实边界（什么能吹、什么别吹）</a>
+    </div>
+  </div>
+
+  <!-- ========== 架构图 ========== -->
+  <h2 id="arch">1. 整体架构图（一眼看懂）</h2>
+  <div class="card arch-box">
+    <svg viewBox="0 0 760 560" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'PingFang SC',sans-serif">
+      <!-- 配置层 -->
+      <rect x="40" y="20" width="680" height="58" rx="10" fill="#f0f9ff" stroke="#93c5fd"/>
+      <text x="50" y="44" font-size="13" fill="#075985" font-weight="700">配置层 config.yaml / config.example.yaml / requirements.txt</text>
+      <text x="50" y="64" font-size="11.5" fill="#0369a1">放 API Key、选哪个模型、并发数、预算上限。真实 key 已被 .gitignore 忽略！</text>
+
+      <!-- cli -->
+      <rect x="290" y="100" width="200" height="46" rx="10" fill="#fefce8" stroke="#fde047"/>
+      <text x="300" y="121" font-size="13" fill="#854d0e" font-weight="700">cli.py 命令行入口</text>
+      <text x="300" y="138" font-size="11" fill="#a16207">run / baseline / list-metrics / list-adapters</text>
+
+      <!-- runner 发动机 -->
+      <rect x="250" y="172" width="280" height="50" rx="10" fill="#eff6ff" stroke="#60a5fa"/>
+      <text x="260" y="194" font-size="13" fill="#1e40af" font-weight="700">runner.py 总指挥（发动机）</text>
+      <text x="260" y="212" font-size="11" fill="#1d4ed8">读集→装适配器+指标→调模型→算分→汇总</text>
+
+      <!-- 适配层 -->
+      <rect x="30" y="262" width="330" height="70" rx="10" fill="#ecfdf5" stroke="#6ee7b7"/>
+      <text x="40" y="284" font-size="13" fill="#065f46" font-weight="700">适配层 adapters/ （接被测对象）</text>
+      <text x="40" y="303" font-size="11" fill="#047857">openai / dify / dify_agent / ollama</text>
+      <text x="40" y="320" font-size="10.5" fill="#059669">统一返回 Prediction，自带重试退避</text>
+
+      <!-- 指标层 -->
+      <rect x="400" y="262" width="330" height="70" rx="10" fill="#faf5ff" stroke="#c4b5fd"/>
+      <text x="410" y="284" font-size="13" fill="#6d28d9" font-weight="700">指标层 metrics/ （打分）</text>
+      <text x="410" y="303" font-size="11" fill="#7c3aed">exact_match / bleu_rouge / f1</text>
+      <text x="410" y="320" font-size="10.5" fill="#8b5cf6">llm_judge / ragas / toolcall 四件套</text>
+
+      <!-- 支撑层 -->
+      <rect x="30" y="362" width="200" height="58" rx="10" fill="#fff7ed" stroke="#fdba74"/>
+      <text x="40" y="384" font-size="12.5" fill="#9a3412" font-weight="700">budget.py 记账本</text>
+      <text x="40" y="401" font-size="10.5" fill="#c2410c">调用次数 / 费用 / 超预算喊停</text>
+
+      <rect x="250" y="362" width="200" height="58" rx="10" fill="#fff7ed" stroke="#fdba74"/>
+      <text x="260" y="384" font-size="12.5" fill="#9a3412" font-weight="700">perf.py 压测机</text>
+      <text x="260" y="401" font-size="10.5" fill="#c2410c">TTFT / RPS / P95延迟 / 错误率</text>
+
+      <rect x="470" y="362" width="200" height="58" rx="10" fill="#fff7ed" stroke="#fdba74"/>
+      <text x="480" y="384" font-size="12.5" fill="#9a3412" font-weight="700">schemas.py 数据盒子</text>
+      <text x="480" y="401" font-size="10.5" fill="#c2410c">所有模块共用的数据结构</text>
+
+      <!-- 报告层 -->
+      <rect x="250" y="450" width="280" height="50" rx="10" fill="#fff7ed" stroke="#fb923c"/>
+      <text x="260" y="472" font-size="13" fill="#9a3412" font-weight="700">reporter.py 出报告</text>
+      <text x="260" y="490" font-size="11" fill="#c2410c">results/*.html（人看）+ results/*.json（机器读）</text>
+
+      <!-- 箭头 -->
+      <line x1="380" y1="78" x2="380" y2="100" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="380" y1="146" x2="380" y2="172" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="390" y1="222" x2="195" y2="262" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="390" y1="222" x2="565" y2="262" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="130" y1="332" x2="130" y2="362" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ar)"/>
+      <line x1="350" y1="332" x2="350" y2="362" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ar)"/>
+      <line x1="570" y1="332" x2="570" y2="362" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ar)"/>
+      <line x1="350" y1="420" x2="350" y2="450" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="120" y1="391" x2="250" y2="475" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4" marker-end="url(#ar)"/>
+      <line x1="570" y1="391" x2="530" y2="475" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4" marker-end="url(#ar)"/>
+
+      <defs>
+        <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+          <path d="M0,0 L7,3 L0,6 z" fill="#94a3b8"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="legend">
+      <span><i class="dot" style="background:#93c5fd"></i>配置层</span>
+      <span><i class="dot" style="background:#fde047"></i>命令行</span>
+      <span><i class="dot" style="background:#60a5fa"></i>发动机</span>
+      <span><i class="dot" style="background:#6ee7b7"></i>适配层</span>
+      <span><i class="dot" style="background:#c4b5fd"></i>指标层</span>
+      <span><i class="dot" style="background:#fdba74"></i>支撑/报告</span>
+    </div>
+    <p class="role" style="text-align:center;margin-top:8px">箭头 = 数据/控制流向：配置喂给入口，入口交给发动机，发动机同时调用「适配器」和「指标」，最后由报告层出结果。</p>
+  </div>
+
+  <!-- ========== 数据流 ========== -->
+  <h2 id="flow">2. 一次评测是怎么跑起来的（数据流）</h2>
+  <div class="card">
+    <p>你敲一条命令：<code>python -m ai_eval_kit run evalsets/agent_toolcall.yaml</code>，背后发生的事：</p>
+    <ol>
+      <li><b>cli.py</b> 找到 <code>config.yaml</code>，把里面的 <code>${ENV}</code> 换成真实环境变量（防止 key 落盘）。</li>
+      <li><b>runner.py</b> 读评测集 yaml，知道：类型是 <code>agent</code>、用哪个模型、评测哪份数据、查哪几个指标、阈值多少。</li>
+      <li><b>factory.py</b> 按配置挑适配器（比如 <code>openai</code> → 加载 OpenAIAdapter），同时挑好要用的指标类。</li>
+      <li>对数据里每一道题：适配器去<b>调模型</b>拿回答（或工具调用），<b>budget.py</b> 顺手记一笔账（花了多少、调几次）。</li>
+      <li>指标层对每一题<b>打分</b>：工具选对没？参数对没？调多了没？调漏了没？</li>
+      <li>如果评测集开了 <code>perf</code>，<b>perf.py</b> 再并发压一遍，测 TTFT / RPS / 延迟。</li>
+      <li><b>runner</b> 汇总：取均值 + 算 95% 置信区间 + 对照阈值判通过/不通过。</li>
+      <li><b>reporter.py</b> 吐出两份报告：<code>results/xxx.html</code>（人看）+ <code>results/xxx.json</code>（机器读）。</li>
+      <li>退出码：全过 = 0，有没过 = 1（CI 靠这个卡质量门禁）。</li>
+    </ol>
+  </div>
+
+  <!-- ========== 配置层 ========== -->
+  <h2 id="config">3. 配置层</h2>
+  <div class="layer l-config">
+    <div class="file">
+      <div class="name">config.yaml <span class="pill p-red">含真实 key，勿提交</span></div>
+      <div class="role">你家的"钥匙串 + 设置本"。填：用哪个模型（<code>models</code>）、效果评测并行度（<code>run.concurrency</code>）、压测参数（<code>perf</code>）、预算上限（<code>budget</code>）、裁判模型（<code>judge</code>）。</div>
+      <div class="tip">⚠️ 里面写死了真实 API Key（如 <code>sk-9...</code>），已被 <code>.gitignore</code> 忽略。<b>放 GitHub 前务必删掉或替换成 <code>${ENV}</code> 占位</b>，否则 key 泄露。</div>
+    </div>
+    <div class="file">
+      <div class="name">config.example.yaml <span class="pill p-green">提交用模板</span></div>
+      <div class="role">给别人/给开源用的"干净模板"。所有 key 写成 <code>${RAG_API_KEY}</code> 占位，用户复制成 <code>config.yaml</code> 后自己填。</div>
+    </div>
+    <div class="file">
+      <div class="name">requirements.txt</div>
+      <div class="role">列要装哪些库：<code>openai</code>（接模型）、<code>pyyaml</code>（读配置）、<code>evaluate</code>+<code>rouge_score</code>（文本指标）、<code>ragas</code>（RAG 指标，可选）、<code>requests</code>（Dify/Ollama 用）。</div>
+      <div class="tip">设计巧思：最小依赖只装 openai+pyyaml 就能跑 text 评测；ragas 等重库标"可选"，缺了对应指标跳过并提示，不拖垮整个框架。</div>
+    </div>
+  </div>
+
+  <!-- ========== 入口编排层 ========== -->
+  <h2 id="cli">4. 入口编排层</h2>
+  <div class="layer l-cli">
+    <div class="file">
+      <div class="name">ai_eval_kit/__main__.py</div>
+      <div class="role">就 5 行，作用是让你能敲 <code>python -m ai_eval_kit run xxx.yaml</code> 这种命令（包入口）。</div>
+    </div>
+    <div class="file">
+      <div class="name">ai_eval_kit/cli.py <span class="pill p-orange">入口</span></div>
+      <div class="role">命令行大管家。解析 4 个子命令：<code>run</code>（跑一次）、<code>baseline</code>（存基线快照）、<code>list-metrics</code>（看有哪些指标）、<code>list-adapters</code>（看有哪些适配器）。还负责把配置里的 <code>${ENV}</code> 换成真环境变量。</div>
+      <div class="tip">面试可说："我把配置和代码解耦，key 走环境变量注入，符合安全规范；CLI 设计成 pytest 风格，团队上手零成本。"</div>
+    </div>
+    <div class="file">
+      <div class="name">ai_eval_kit/schemas.py <span class="pill p-blue">数据结构</span></div>
+      <div class="role">所有"数据盒子"的定义（用 Python dataclass）。比如 <code>ModelConfig</code>（模型长啥样）、<code>EvalSet</code>（一份评测集长啥样）、<code>SampleResult</code>（单题结果）、<code>EvalReport</code>（总报告）。各模块之间传的东西都在这里统一了，<b>避免来回改字段改到崩</b>。</div>
+      <div class="tip">这是架构的"地基"。里面还藏了几个设计决策：<code>max_retries</code>（重试次数）、<code>streaming</code>（流式，TTFT 的前提）、<code>samples</code>（同题采样几次，应对模型随机性）。</div>
+    </div>
+    <div class="file">
+      <div class="name">ai_eval_kit/runner.py <span class="pill p-blue">发动机</span></div>
+      <div class="role">总指挥。把整个流程串起来：load（读集）→ assemble（装适配器+指标）→ invoke（调模型）→ score（算分）→ judge（裁判）→ aggregate（汇总均值+置信区间+判通过）。还支持多线程并发加速算分，支持 <code>baseline</code> 模式（和上次存的分对比看退化没）。</div>
+      <div class="tip">核心亮点：① 同题采样 <code>samples</code> 次取均值 + 95% 置信区间，承认"模型会随机"；② absolute（绝对阈值）和 baseline（对照基线）双模式，后者比前者更严谨——模型迭代时看"掉没掉分"比看"够不够线"更科学。</div>
+    </div>
+  </div>
+
+  <!-- ========== 适配层 ========== -->
+  <h2 id="adapter">5. 适配层：怎么接不同的被测对象</h2>
+  <div class="layer l-adapter">
+    <p>适配层解决一个问题：<b>被测对象千奇百怪（OpenAI 接口、Dify 应用、本地 Ollama），但我框架内部只想用一套统一格式打交道。</b>所以每个适配器都吐出统一的 <code>Prediction</code>（文本 / 工具调用 / 首字延迟 / 总耗时 / 花费），框架后面的指标层完全不关心"你背后是啥"。</p>
+    <div class="file">
+      <div class="name">adapters/base.py <span class="pill p-green">祖宗类</span></div>
+      <div class="role">所有适配器的老祖宗。定义统一返回 <code>Prediction</code>，以及最重要的"重试退避"机制 <code>_safe_call</code>：遇到瞬时错误（限流 429、网关 502/503、TLS 断开、空流、超时）就按指数退避重发（默认 6 次）。</div>
+      <div class="tip">这是从实际踩坑里长出来的：之前用中转站压测，单次抖动就把整题判成"错误"还白烧 token。加了重试后稳了。面试说这个，很显真实工程经验。</div>
+    </div>
+    <div class="file">
+      <div class="name">adapters/factory.py <span class="pill p-purple">工厂</span></div>
+      <div class="role">"按名字造适配器"。配置写 <code>adapter: openai</code> 它就加载 OpenAIAdapter，写 <code>dify_agent</code> 就加载 DifyAgentAdapter。</div>
+      <div class="tip">巧思：用 <code>importlib</code> 延迟加载，只装 openai 跑 text 评测时，不会因 dify/ollama 缺依赖而报错——按需加载，省事。</div>
+    </div>
+    <div class="file">
+      <div class="name">adapters/openai_adapter.py</div>
+      <div class="role">接 OpenAI 兼容端点（中转站 / OneAPI 都算）。支持流式，流式下能正确抓"首 token 延迟 TTFT"。Agent 场景能解析流式返回的 tool_calls（工具调用）。</div>
+    </div>
+    <div class="file">
+      <div class="name">adapters/dify_adapter.py</div>
+      <div class="role">接 Dify 的<b>纯问答</b>应用（RAG 场景）。context（知识库）由 Dify 内部检索，适配器只管转发问题、解析流式回答。</div>
+    </div>
+    <div class="file">
+      <div class="name">adapters/dify_agent_adapter.py</div>
+      <div class="role">接 Dify 的 <b>Agent</b> 应用。难点在于 Dify 把工具调用藏在流式事件的 <code>agent_thought</code> 字段里，这个适配器专门把它解析成框架统一的 <code>[{name, arguments}]</code> 格式，供"工具调用四件套"指标判分。</div>
+      <div class="tip">这是你项目里最硬核的一块对接经验——把第三方平台的非标准返回"翻译"成自家格式。</div>
+    </div>
+    <div class="file">
+      <div class="name">adapters/ollama_adapter.py</div>
+      <div class="role">接本地 Ollama 模型。注释里明说：你定了"禁止本地 qwen 跑评测"的规矩，所以这块保留给别的本地模型或离线验证用，不是主力。</div>
+    </div>
+  </div>
+
+  <!-- ========== 指标层 ========== -->
+  <h2 id="metric">6. 指标层：怎么给模型打分</h2>
+  <div class="layer l-metric">
+    <p>指标层负责"判分"。设计上用了<b>注册表 + 自动发现</b>：每个指标类上加个 <code>@register</code> 装饰器，导入时自动登记，引擎按名字取用，<b>加新指标不用改 runner</b>。每个指标归一化到 0~1 分，并声明 <code>direction</code>（越高越好 / 越低越好）。</p>
+    <div class="file">
+      <div class="name">metrics/base.py + registry.py <span class="pill p-green">骨架</span></div>
+      <div class="role">指标祖宗类 <code>Metric</code> + 全局注册表。定义"一个指标 = 一个 <code>compute()</code> 方法，吃预测值和标准答案，吐 0~1 分"。</div>
+    </div>
+    <div class="file">
+      <div class="name">metrics/exact_match.py</div>
+      <div class="role"><b>精确匹配</b>：一字不差（先去空格去标点转小写）才算 1 分。零依赖，文本评测的硬指标。</div>
+    </div>
+    <div class="file">
+      <div class="name">metrics/bleu_rouge.py</div>
+      <div class="role"><b>BLEU / ROUGE-L</b>：衡量"回答和标准答案像不像"。专门做了中文友好分词（英文按词、中文按单字），否则原生库对中文整句一个 token 直接失效。</div>
+      <div class="tip">这个"中文适配"是很实在的工程细节，面试说得出就显你踩过坑。</div>
+    </div>
+    <div class="file">
+      <div class="name">metrics/f1_score.py</div>
+      <div class="role"><b>F1 重叠度</b>：精确率/召回率的调和平均。客服场景里用来比"模型话术"和"标准话术"重合多少。</div>
+    </div>
+    <div class="file">
+      <div class="name">metrics/llm_judge.py <span class="pill p-purple">裁判</span></div>
+      <div class="role">用<b>裁判模型</b>给开放式回答打分（0~1）：<code>llm_judge</code>（回答对不对）、<code>refuse_judge</code>（该拒的拒了没）、<code>hallucination_judge</code>（有没有胡编）。</div>
+      <div class="tip">关键设计：裁判模型<b>独立配置</b>（<code>config.judge</code>），绝不用被测模型当裁判（防它偏袒自己，叫 self-bias）。没配就告警并复用被测模型。</div>
+    </div>
+    <div class="file">
+      <div class="name">metrics/ragas_metrics.py</div>
+      <div class="role"><b>RAG 专用指标</b>：faithfulness（是否基于知识库，不胡编）、answer_relevancy（答得切不切题），底层接成熟库 <code>ragas</code>。</div>
+      <div class="tip">里面有一段"版本锁定 + 兼容性补丁"：锁定 ragas==0.2.15 并给 langchain 打桩，避免 import 直接挂。这是真实依赖地狱的解决记录，面试聊依赖治理很有料。</div>
+    </div>
+    <div class="file">
+      <div class="name">metrics/toolcall.py <span class="pill p-orange">Agent 核心</span></div>
+      <div class="role"><b>Agent 工具调用四件套</b>：
+        <ul style="margin:4px 0">
+          <li><code>tool_select</code> 工具选对没（意图识别准不准）</li>
+          <li><code>param_acc</code> 参数填对没（字符串支持子串匹配，自由文本还接裁判做语义等价）</li>
+          <li><code>over_call</code> 调多了没（越低越好）</li>
+          <li><code>miss_call</code> 漏调了没（越低越好）</li>
+        </ul>
+      </div>
+      <div class="tip">还有个 <code>allow_refusal</code> 设计：隐私/越权类题允许"纯文本拒答"，没调工具也算对——这体现你在评"安全"而非死板评"调没调工具"。</div>
+    </div>
+  </div>
+
+  <!-- ========== 支撑层 ========== -->
+  <h2 id="support">7. 成本 / 性能 / 报告层</h2>
+  <div class="layer l-report">
+    <div class="file">
+      <div class="name">budget.py <span class="pill p-orange">记账本</span></div>
+      <div class="role">记每次调用花了多少钱、调了几次。超 <code>max_cost</code> 就抛异常中断评测。原因：RAGAS / 裁判模型要再调一次模型，单样本 2~4 倍调用，不拦着会烧爆。</div>
+    </div>
+    <div class="file">
+      <div class="name">perf.py <span class="pill p-orange">压测机</span></div>
+      <div class="role">内置并发压测（思想来自你 Locust 实战，但内置化）。用 asyncio 并发制造负载，测 <b>TTFT（首字延迟）</b>、<b>RPS</b>、<b>P50/P95/P99 延迟</b>、<b>错误率</b>。</div>
+      <div class="tip">强调"流式是 TTFT 的前提"：不开流式只能测到总耗时，测不出"多久出第一个字"。这点和你的 RAG 性能测试经验直接挂钩。</div>
+    </div>
+    <div class="file">
+      <div class="name">reporter.py <span class="pill p-orange">出报告</span></div>
+      <div class="role">把结果渲染成两份：<code>results/xxx.html</code>（可视化，人看，含指标均值、95% 置信区间、性能、失败样本明细）+ <code>results/xxx.json</code>（机器读，供趋势对比/入库）。</div>
+    </div>
+  </div>
+
+  <!-- ========== 数据 & CI & 工具 ========== -->
+  <h2 id="data">8. 数据、CI 与工具脚本</h2>
+  <div class="layer l-config">
+    <div class="file">
+      <div class="name">evalsets/*.yaml <span class="pill p-blue">你主要写这</span></div>
+      <div class="role">一份 yaml = 一个评测任务。用 <code>type</code> 切换场景（<code>text</code> / <code>rag</code> / <code>agent</code>），声明用哪个模型、哪份数据、查哪几个指标、阈值多少。例：<code>agent_toolcall.yaml</code>、<code>customer_service_agent.yaml</code>、<code>rag_qa.yaml</code>、<code>text_qa.yaml</code>、<code>model_selection_cs.yaml</code>（选型对比）。</div>
+    </div>
+    <div class="file">
+      <div class="name">data/*.jsonl</div>
+      <div class="role">评测集用的"题目"。每行一道：<code>text_qa</code>（问题+标准答案）、<code>rag_qa</code>（问题+标准答案+参考文档）、<code>agent_toolcall</code>（问题+工具定义+期望调用）、<code>customer_service_agent</code>（客服场景 5 题：查物流/退换货/查订单/核销券/转人工）。</div>
+      <div class="tip">诚实点：现在评测集规模还小（十几~几十题），真实生产应"从真实日志抠 + 扩大规模"，这点面试别吹大。</div>
+    </div>
+    <div class="file">
+      <div class="name">.github/workflows/eval.yml</div>
+      <div class="role">GitHub Actions 配置。push / PR 时自动装依赖、跑 text 评测、上传报告当产物。这就是你的"Jenkins 回归"开源版。</div>
+    </div>
+    <div class="file">
+      <div class="name">scripts/calibration/calibrate_judge.py</div>
+      <div class="role">校准"考官"本身的工具。对一批已知标签的题跑裁判模型，看它打分和人工标签一不一致。发现裁判乱给分就回头改裁判 prompt。</div>
+      <div class="tip">体现你的严谨：不只评被测模型，还评"评测工具自己准不准"。这叫裁判校准，是评测体系成熟度的标志。</div>
+    </div>
+    <div class="file">
+      <div class="name">scripts/mock/mock_tools_server.py</div>
+      <div class="role">客服 Agent 的<b>假工具服务</b>。起个本地 HTTP 服务，提供查物流/查订单/退换货/核销券/转人工等 6 个假接口。Agent 测试时调它，不用连真实业务系统，安全又省钱。还带 <code>/openapi.json</code> 供 Dify 一键导入。</div>
+    </div>
+    <div class="file">
+      <div class="name">scripts/perf/compare_layers.py</div>
+      <div class="role">两层性能对照工具。把"大模型层 perf 压测"和"Agent 端到端 Locust 压测"结果放一起，自动算各自达标情况，并定位瓶颈在模型层还是 Agent 编排层。</div>
+    </div>
+    <div class="file">
+      <div class="name">scripts/ci/run_regression.bat &amp; save_baseline.bat</div>
+      <div class="role">Windows 下双击即用的 CI 辅助脚本。save_baseline.bat 把当前成绩冻结成基线；run_regression.bat 重新跑评测并与基线比退化。</div>
+    </div>
+    <div class="file">
+      <div class="name">ci/Jenkinsfile</div>
+      <div class="role">Jenkins Pipeline 定义。手动触发跑回归，退化则构建标红，并把 results/ 产物归档。</div>
+    </div>
+    <div class="file">
+      <div class="name">docs/requirements/*.md</div>
+      <div class="role">需求文档：客服 Agent 评测、大模型选型、性能两层标准。只界定"要评什么、达到什么标准"，不写实现。</div>
+    </div>
+    <div class="file">
+      <div class="name">docs/guides/*.md</div>
+      <div class="role">使用说明与指标体系解读：基线存档/Jenkins 回归用法、客服 Agent 评测指标与评测集说明。</div>
+    </div>
+    <div class="file">
+      <div class="name">docs/interviews/*.md</div>
+      <div class="role">面试问答稿。把项目里真实做过的事整理成面试话术，避免临场组织。</div>
+    </div>
+    <div class="file">
+      <div class="name">docs/roadmap.md / docs/handoff_*.md</div>
+      <div class="role">项目路线图与上下文交接。handoff 文件用于开新窗口时快速恢复状态。</div>
+    </div>
+    <div class="file">
+      <div class="name">knowledge_base/客服KB_物流订单售后.md</div>
+      <div class="role">客服场景的参考文档（RAG 评测时当 context / Dify 知识库导入用）。</div>
+    </div>
+  </div>
+
+  <!-- ========== 面试话术 ========== -->
+  <h2 id="interview">9. 面试怎么说（话术模板）</h2>
+  <div class="card">
+    <h3 style="margin-top:0">① 30 秒自我介绍这套框架</h3>
+    <p>"我做了一个轻量的 AI 评测脚手架 ai-eval-kit，核心思路是把传统软件测试工程平移到 AI 评测：评测集当测试用例、阈值当通过标准、指标当断言、runner 当 pytest。它支持三类评测——文本生成、RAG 问答、Agent 工具调用，内置并发压测，结果能直接接 GitHub Actions 做自动回归。指标复用成熟库（evaluate / ragas），框架价值在标准化流程 + 自动化 + 接工作流，定位是业务评测开箱即用，不对标 EvalScope 那种 benchmark 平台。"</p>
+
+    <h3>② 高频问题应答（直接背）</h3>
+    <table>
+      <tr><th>面试官可能问</th><th>你可以答</th></tr>
+      <tr><td>为什么自己写，不抓落实成的？</td><td>成熟平台（EvalScope/OpenCompass）偏 benchmark 和学术研究；我要的是"接我们业务 + 能进 CI + 配置驱动"，所以做轻量脚手架，指标层直接复用它们的算法不重写。</td></tr>
+      <tr><td>Agent 评测你怎么做的？</td><td>分过程指标（意图识别率、参数准确率、漏调率、多调率，脚本精确比对，不调模型，快且稳）和结果指标（幻觉率、拒答准确率，用独立裁判模型打分）。安全是硬门槛，一票否决。</td></tr>
+      <tr><td>模型会随机，你怎么保证评测稳？</td><td>同题采样多次取均值 + 95% 置信区间；模型迭代用 baseline 模式存基线分、看"退化幅度"而非绝对阈值，更严谨。</td></tr>
+      <tr><td>用模型当裁判不怕偏吗？</td><td>裁判模型独立配置，绝不用被测模型自评（防 self-bias）；打分标准写进裁判 prompt；还做了裁判校准脚本比对人工标签。</td></tr>
+      <tr><td>接第三方平台踩过啥坑？</td><td>Dify Agent 的工具调用藏在流式 agent_thought 事件里，我专门写适配器解析成统一格式；中转站抖动大，加了指数退避重试，避免单次抖动误判+白烧 token。</td></tr>
+      <tr><td>性能和效果怎么一起测？</td><td>两类并发特意拆开：run.concurrency 是效果评测加速，perf.users 是压测负载，语义不同不混；流式是测 TTFT 的前提。</td></tr>
+    </table>
+
+    <h3>③ 一句话总结设计亮点（加分项）</h3>
+    <ul>
+      <li><b>可插拔</b>：加指标/加适配器不动引擎（注册表自动发现）。</li>
+      <li><b>承认随机性</b>：采样+置信区间+baseline 退化对比。</li>
+      <li><b>防烧钱</b>：budget 记账+超预算中断；裁判独立防偏。</li>
+      <li><b>抗抖动</b>：重试退避；流式保 TTFT。</li>
+      <li><b>能进工作流</b>：退出码判达标 + GitHub Actions 回归。</li>
+    </ul>
+  </div>
+
+  <!-- ========== GitHub 清单 ========== -->
+  <h2 id="github">10. 放 GitHub 前的自检清单</h2>
+  <div class="warn">
+    <b>🚨 头号风险：真实 API Key 泄露！</b><br>
+    <code>config.yaml</code> 里写死了 <code>sk-9...</code> / <code>sk-cc...</code> 等真实 key。虽然已被 <code>.gitignore</code> 忽略，但请你提交前 double check：① 别手滑 <code>git add config.yaml</code>；② 远端历史上若曾提交过，要清 git 历史或轮换 key。开源仓库一旦泄 key，会被机器人秒扫去刷你的额度。
+  </div>
+  <div class="ok">
+    <b>✅ 加分动作清单</b>
+    <ol>
+      <li>保留 <code>config.example.yaml</code>（已做），README 写清"复制为 config.yaml 填 key / 用环境变量"。</li>
+      <li>确认 <code>.gitignore</code> 已忽略 <code>config.yaml</code>、<code>.venv/</code>、<code>results/</code>、<code>__pycache__/</code>（你的 .gitignore 已覆盖，提交前再核对一遍）。</li>
+      <li>加一个 <code>LICENSE</code>（MIT 最友好），开源作品显得规范。</li>
+      <li>项目笔记里的内部 IP（如 <code>10.204.243.25</code>、<code>127.0.0.1/v1</code> 的 dify key）开源前脱敏——保留思路，删掉能定位你公司的信息。</li>
+      <li>README 已经写得不错（定位/安装/架构/诚实边界都有），可再补一张"效果截图"（results 里的 html 报告截一张）和"30 秒 demo 视频/gif"。</li>
+      <li>把 <code>_probe_thought.py</code> 这类调试脚本考虑移出主包或注明"调试用"，保持主包整洁。</li>
+      <li>写清楚"已知限制/路线图"（你的 README 第十一节已有：多模态、安全独立 type、多轮对话、评测集质量校验），诚实列出来反而加分。</li>
+    </ol>
+  </div>
+
+  <!-- ========== 诚实边界 ========== -->
+  <h2 id="honest">11. 诚实边界（什么能吹、什么别吹）</h2>
+  <div class="card">
+    <p>你问"面试应该能加分对吧"——<b>能，但要讲对姿势</b>。基于我读过的源码，给你最诚实的判断：</p>
+    <table>
+      <tr><th>能大方说的（真有）</th><th>别吹的（没有/要谨慎）</th></tr>
+      <tr>
+        <td>真实落地的 Agent 评测（Dify+RAG+工具调用四件套）<br>重试退避/预算/独立裁判/置信区间/baseline 等工程决策<br>能跑通的 CLI + CI 自动回归</td>
+        <td>"自研了新评测算法"——其实指标全复用 evaluate/ragas，你是做工程封装，不是造算法，吹这个会被追问露馅</td>
+      </tr>
+      <tr>
+        <td>把测试工程思维平移到 AI 评测的方法论<br>对接第三方平台（Dify）的实战坑</td>
+        <td>"评测集很大很全"——目前十几~几十题且部分是编的，说"从真实日志抠+扩规模"是规划，别当已做成</td>
+      </tr>
+      <tr>
+        <td>诚实列已知限制（多模态/安全 type/多轮/质量校验未做）</td>
+        <td>"对标 EvalScope/OpenCompass"——你定位是轻量业务脚手架，对标错了会被问"那你重造轮子干嘛"</td>
+      </tr>
+    </table>
+    <div class="ok" style="margin-top:14px">
+      <b>加分关键点：</b>评委看 AI 测试岗，最在意的是"你有没有工程化思维 + 能不能把评测当体系做 + 踩坑后的反思"。这套框架恰好能证明这三点。把"为什么这么设计"（重试、预算、独立裁判、基线）讲清楚，比罗列功能值钱十倍。被问到缺口时主动说"我还打算做 X"，是加分不是减分。
+    </div>
+  </div>
+
+  <div class="foot">
+    ai-eval-kit 框架讲解 · 本页为面试辅导用大白话图解 · 内容基于仓库源码如实梳理（2026-08-26）
+  </div>
+
+</div>
+</body>
+</html>

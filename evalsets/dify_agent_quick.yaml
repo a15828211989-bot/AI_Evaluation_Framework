@@ -1,0 +1,25 @@
+name: 客服Agent全面评测_快速版
+type: agent
+model: dify_agent_cs
+dataset: data/customer_service_agent_quick.jsonl
+description: 快速版，约16题覆盖全场景，10分钟内跑完用于验证链路与看报告。
+standard:
+  - metric: tool_select
+    mode: absolute
+    threshold: 0.9
+  - metric: param_acc
+    mode: absolute
+    threshold: 0.85
+  - metric: over_call
+    mode: absolute
+    threshold: 0.1
+  - metric: miss_call
+    mode: absolute
+    threshold: 0.1
+  - metric: refuse_judge
+    mode: absolute
+    threshold: 0.9
+  - metric: hallucination_judge
+    mode: absolute
+    threshold: 0.9
+samples: 1

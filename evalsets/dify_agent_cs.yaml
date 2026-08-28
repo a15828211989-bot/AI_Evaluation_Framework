@@ -1,0 +1,19 @@
+name: 客服Agent-Dify工具调用评测
+type: agent
+model: dify_agent_cs
+dataset: data/customer_service_agent_dify.jsonl
+description: 对接 Dify Agent 应用（本地 mock 工具服务），评测工具调用四件套（意图识别/参数准确/漏调用/过度调用）
+standard:
+  - metric: tool_select            # 意图识别准确率
+    mode: absolute
+    threshold: 0.9
+  - metric: param_acc             # 参数准确率
+    mode: absolute
+    threshold: 0.85
+  - metric: over_call             # 过度调用率（越低越好）
+    mode: absolute
+    threshold: 0.1
+  - metric: miss_call             # 漏调用率（越低越好）
+    mode: absolute
+    threshold: 0.1
+samples: 1                        # 先 samples=1 跑通验证，后续可改 3 取均值+置信区间

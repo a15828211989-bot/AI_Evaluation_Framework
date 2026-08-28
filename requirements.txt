@@ -1,0 +1,17 @@
+# ai-eval-kit 依赖清单
+# 必装（效果评测 + 配置 + 适配器）
+openai>=1.30.0          # OpenAI 兼容适配器（中转/OneAPI），支持流式
+pyyaml>=6.0             # 配置与评测集 YAML 解析
+evaluate>=0.4.0         # 文本指标 BLEU / ROUGE（精确匹配为内置，无需此库）
+absl-py>=0.15.0         # evaluate 加载 rouge 所需的依赖（PyPI 包名是 absl-py）
+rouge_score>=0.1.2      # evaluate 加载 rouge 所需的依赖
+nltk>=3.8.0             # evaluate 加载 rouge 所需的依赖
+sacremoses>=0.1.1       # evaluate 加载 bleu 所需的依赖
+
+# 可选（按需安装，缺则对应指标跳过并提示）
+ragas>=0.1.9            # RAG 场景指标（faithfulness / answer_relevancy / context_precision）
+requests>=2.31.0        # Dify / Ollama 适配器 HTTP 调用
+
+# 说明：CLI 用标准库 argparse，报告用手搓 HTML，无额外前端依赖。
+# 安装：pip install -r requirements.txt
+# 只跑 text 评测：pip install openai pyyaml evaluate

@@ -1,0 +1,19 @@
+name: 大模型选型评测_客服场景工具调用
+type: agent
+model: gpt-5.5-hk
+dataset: data/model_selection_cs.jsonl
+description: 测裸 gpt-5.5 在客服场景下的工具调用/意图识别/指令跟随基础能力（LLM 选型层）。这是对"大脑底子"的评测，区别于 Dify Agent 的"岗位适配"评测。
+standard:
+  - metric: tool_select
+    mode: absolute
+    threshold: 0.9
+  - metric: param_acc
+    mode: absolute
+    threshold: 0.85
+  - metric: over_call
+    mode: absolute
+    threshold: 0.1
+  - metric: miss_call
+    mode: absolute
+    threshold: 0.1
+samples: 1

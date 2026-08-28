@@ -1,0 +1,23 @@
+name: RAG知识库问答评测
+type: rag
+model: prod
+dataset: data/rag_qa.jsonl
+description: 需先 pip install ragas datasets，并配置 OPENAI_API_KEY（或在 config.judge 配独立裁判）
+standard:
+  - metric: faithfulness
+    mode: absolute
+    threshold: 0.8
+  # - metric: answer_relevancy
+  #   mode: absolute
+  #   threshold: 0.7
+# baseline 模式示例（更严谨，需先跑 baseline 生成快照）：
+# standard:
+#   - metric: faithfulness
+#     mode: baseline
+#     tolerance: 0.05
+perf:
+  enabled: false
+  users: 2
+  spawn_rate: 2
+  duration: 30
+  timeout: 180

@@ -1,0 +1,19 @@
+name: 大模型选型评测_gpt54_对比
+type: agent
+model: gpt-5.4-aisz
+dataset: data/model_selection_cs.jsonl
+description: 用 gpt-5.4（api1.aisz.mom）跑同一套客服场景选型题，和 gpt-5.5（hk 节点）做横向对比，看哪个更适合当客服 Agent 底座。
+standard:
+  - metric: tool_select
+    mode: absolute
+    threshold: 0.9
+  - metric: param_acc
+    mode: absolute
+    threshold: 0.85
+  - metric: over_call
+    mode: absolute
+    threshold: 0.1
+  - metric: miss_call
+    mode: absolute
+    threshold: 0.1
+samples: 1

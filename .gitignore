@@ -1,0 +1,19 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ===== 本地配置（含真实 API Key，禁止提交）=====
+config.yaml
+.env
+
+# ===== 评测产物（含可能敏感的输出）=====
+results/
+data/*.jsonl.bak
+
+# ===== 编辑器 / 系统 =====
+.vscode/
+.idea/
+.DS_Store
